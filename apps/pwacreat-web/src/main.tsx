@@ -6,7 +6,8 @@ import './styles/index.css';
 // ثبت سرویس ورکر PWA در مرورگر
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
+    const swPath = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/sw.js`;
+    navigator.serviceWorker.register(swPath).catch((err) => {
       console.warn('SW registration failed:', err);
     });
   });
