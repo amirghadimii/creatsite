@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  instasite-pwa:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: pnpm --filter @instasite/pwa start
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - GEMINI_PROXY_URL=http://instasite-proxy:8787/api/generate
+      - INTERNAL_SECRET=appwebino_secure_secret_2026
+    volumes:
+      - storage-data:/app/storage
+
+  instasite-renderer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: pnpm --filter @instasite/renderer start
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+    volumes:
+      - storage-data:/app/storage
+
+  instasite-proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: pnpm --filter @instasite/gemini-proxy dev --port 8787 --ip 0.0.0.0
+    ports:
+      - "8787:8787"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - INTERNAL_SECRET=appwebino_secure_secret_2026
+      - GEMINI_MODEL=gemini-3.8-flash
+
+volumes:
+  storage-data:

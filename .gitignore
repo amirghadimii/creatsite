@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# Databases & local storage
+*.db
+*.db-shm
+*.db-wal
+*sms-outbox.json
+storage/
+**/storage/*.db*
+**/storage/*.json
+apps/pwa/storage/
+storage/temp-chrome-profile/
+storage/backups/
+storage/sites/
+backups/
+logs/
+*.log
+
+# Environment & secrets
+.env
+.env*.local
+.env.production
+.env.staging
+!.env.example
+!.env.production.example
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

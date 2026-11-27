@@ -1,0 +1,202 @@
+{
+  "config": {
+    "projectId": "crawl-appwebino-13493ed2",
+    "tier": "fast",
+    "createdAt": "2026-11-27T14:14:09.304Z",
+    "updatedAt": "2026-11-27T14:14:09.304Z",
+    "isSample": false,
+    "business": {
+      "handle": "appwebino",
+      "vertical": "corporate",
+      "name": "طراحی سایت و سئو |اپ وبینو (appwebino)",
+      "tagline": "",
+      "about": "اپ‌وبینو | طراحی سایت و سئو در تهران 🏢\nطراحی سایت شرکتی، فروشگاهی و اپلیکیشن\nسایتی که فروش و مشتری میاره، نه فقط ویترین\n👇 تست رایگان سئو و سرعت سایتت",
+      "brandTone": "",
+      "logo": "/storage/sites/appwebino/assets/logo.webp",
+      "heroImage": "/storage/sites/appwebino/assets/hero.webp",
+      "phones": [],
+      "whatsapp": null,
+      "socials": {
+        "instagram": "https://www.instagram.com/appwebino/",
+        "telegram": null
+      },
+      "addresses": [],
+      "services": [
+        {
+          "id": "svc-DfuAG-Zjnia",
+          "title": "سلام، ما اپ‌وبینو هستیم 👋",
+          "description": "",
+          "image": "/storage/sites/appwebino/assets/post-DfuAG-Zjnia.webp",
+          "price": null
+        },
+        {
+          "id": "svc-DgKgT_OvI5C",
+          "title": "سایت فروشگاهیش آماده بود، ولی یه دونه فروش هم نداشت…",
+          "description": "",
+          "image": "/storage/sites/appwebino/assets/post-DgKgT_OvI5C.webp",
+          "price": null
+        },
+        {
+          "id": "svc-Df4CkqgDt-_",
+          "title": "کداک آینده رو اختراع کرد… و قایمش کرد 📷",
+          "description": "",
+          "image": "/storage/sites/appwebino/assets/post-Df4CkqgDt-_.webp",
+          "price": null
+        },
+        {
+          "id": "svc-Df2TP5lE5Wf",
+          "title": "💬 کلمه‌ی «سایت» رو کامنت کن؛ قیمت طراحی سایتِ کسب‌وکارت رو…",
+          "description": "",
+          "image": "/storage/sites/appwebino/assets/post-Df2TP5lE5Wf.webp",
+          "price": null
+        },
+        {
+          "id": "svc-Df2IdFjCaNs",
+          "title": "💬 کلمه‌ی «سایت» رو کامنت کن؛ قیمت طراحی سایتِ کسب‌وکارت رو…",
+          "description": "",
+          "image": "/storage/sites/appwebino/assets/post-Df2IdFjCaNs.webp",
+          "price": null
+        },
+        {
+          "id": "svc-Dfz78JVvgDe",
+          "title": "رقیبت بهتر نیست؛ پیداتره! 🔍",
+          "description": "",
+          "image": "/storage/sites/appwebino/assets/post-Dfz78JVvgDe.webp",
+          "price": null
+        },
+        {
+          "id": "svc-Dfz0E6tDgMR",
+          "title": "💬 کلمه‌ی «سایت» رو کامنت کن؛ قیمت طراحی سایتِ کسب‌وکارت رو…",
+          "description": "",
+          "image": "/storage/sites/appwebino/assets/post-Dfz0E6tDgMR.webp",
+          "price": null
+        },
+        {
+          "id": "svc-DfwbD1BDug0",
+          "title": "پیجت ویترینه، نه مغازه! 👀",
+          "description": "",
+          "image": "/storage/sites/appwebino/assets/post-DfwbD1BDug0.webp",
+          "price": null
+        },
+        {
+          "id": "svc-DfukDrCjnB2",
+          "title": "سایتت تو گوگل نیست؟! 😱 این ویدیو علتش رو میگه",
+          "description": "",
+          "image": "/storage/sites/appwebino/assets/post-DfukDrCjnB2.webp",
+          "price": null
+        },
+        {
+          "id": "svc-DfuNL3UDu58",
+          "title": "نمره سرعت سایت تو چنده؟ 🔴🟢",
+          "description": "",
+          "image": "/storage/sites/appwebino/assets/post-DfuNL3UDu58.webp",
+          "price": null
+        },
+        {
+          "id": "svc-DfuFpA8Dus3",
+          "title": "یه سؤال جدی: اگه فردا صبح پیجت نباشه، چی از کسب‌وکارت…",
+          "description": "",
+          "image": "/storage/sites/appwebino/assets/post-DfuFpA8Dus3.webp",
+          "price": null
+        },
+        {
+          "id": "svc-DfuFhGXjsJa",
+          "title": "سایت داری ولی فروشت پایینه؟ 🧐",
+          "description": "",
+          "image": "/storage/sites/appwebino/assets/post-DfuFhGXjsJa.webp",
+          "price": null
+        }
+      ],
+      "gallery": [
+        "/storage/sites/appwebino/assets/post-DfuAG-Zjnia.webp",
+        "/storage/sites/appwebino/assets/post-DgKgT_OvI5C.webp",
+        "/storage/sites/appwebino/assets/post-Df4CkqgDt-_.webp",
+        "/storage/sites/appwebino/assets/post-Df2TP5lE5Wf.webp",
+        "/storage/sites/appwebino/assets/post-Df2IdFjCaNs.webp",
+        "/storage/sites/appwebino/assets/post-Dfz78JVvgDe.webp",
+        "/storage/sites/appwebino/assets/post-Dfz0E6tDgMR.webp",
+        "/storage/sites/appwebino/assets/post-DfwbD1BDug0.webp",
+        "/storage/sites/appwebino/assets/post-DfukDrCjnB2.webp",
+        "/storage/sites/appwebino/assets/post-DfuNL3UDu58.webp",
+        "/storage/sites/appwebino/assets/post-DfuFpA8Dus3.webp",
+        "/storage/sites/appwebino/assets/post-DfuFhGXjsJa.webp"
+      ],
+      "faqs": []
+    },
+    "design": {
+      "template": "classic",
+      "paletteId": "default",
+      "tokens": {
+        "--color-primary": "",
+        "--color-secondary": "",
+        "--color-bg": "",
+        "--color-surface": "",
+        "--color-text": ""
+      },
+      "customLayoutSpec": null
+    },
+    "sectionsOrder": [
+      {
+        "key": "hero",
+        "enabled": true
+      },
+      {
+        "key": "services",
+        "enabled": true
+      },
+      {
+        "key": "gallery",
+        "enabled": true,
+        "label": "نمونه کار"
+      },
+      {
+        "key": "steps",
+        "enabled": false
+      },
+      {
+        "key": "testimonials",
+        "enabled": false
+      },
+      {
+        "key": "faq",
+        "enabled": false
+      },
+      {
+        "key": "booking",
+        "enabled": false
+      },
+      {
+        "key": "contact",
+        "enabled": true
+      }
+    ],
+    "studioMeta": {
+      "aiEditsUsed": 0,
+      "aiEditsLimit": 3,
+      "showAppwebinoBadge": true
+    },
+    "publish": {
+      "mode": "subdomain",
+      "subdomain": "appwebino",
+      "customDomain": "https://appwebino.ir",
+      "ownerPhone": null,
+      "consentAcceptedAt": null,
+      "status": "draft"
+    }
+  },
+  "sourceHandle": "appwebino",
+  "fetchedAt": "2026-11-27T14:14:09.304Z",
+  "isDemo": false,
+  "summary": {
+    "name": "طراحی سایت و سئو |اپ وبینو (appwebino)",
+    "biography": "اپ‌وبینو | طراحی سایت و سئو در تهران 🏢\nطراحی سایت شرکتی، فروشگاهی و اپلیکیشن\nسایتی که فروش و مشتری میاره، نه فقط ویترین\n👇 تست رایگان سئو و سرعت سایتت",
+    "about": "اپ‌وبینو | طراحی سایت و سئو در تهران 🏢\nطراحی سایت شرکتی، فروشگاهی و اپلیکیشن\nسایتی که فروش و مشتری میاره، نه فقط ویترین\n👇 تست رایگان سئو و سرعت سایتت",
+    "serviceCount": 12,
+    "galleryCount": 12,
+    "phonesFound": 0,
+    "hasWhatsapp": false,
+    "externalUrl": "https://appwebino.ir",
+    "highlightCount": 1,
+    "postCount": 12
+  }
+}

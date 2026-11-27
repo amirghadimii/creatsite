@@ -1,0 +1,14 @@
+{
+  "vertical": "retail-shop",
+  "updatedAt": "2026-11-27T14:14:10.273Z",
+  "recommendedPalettes": [
+    "wine-gold",
+    "navy-silver",
+    "emerald-cream"
+  ],
+  "layoutInspirations": [
+    "split-arch",
+    "bento-grid",
+    "masonry"
+  ]
+}

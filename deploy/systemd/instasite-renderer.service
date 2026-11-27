@@ -1,0 +1,33 @@
+[Unit]
+Description=Instasite Renderer Service (Next.js Multi-Tenant)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/instasite/apps/renderer
+EnvironmentFile=/var/www/instasite/.env.production
+Environment=NODE_ENV=production
+Environment=PORT=3001
+ExecStart=/usr/bin/pnpm run start
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=10
+LimitNOFILE=65535
+
+# Security hardening
+CapabilityBoundingSet=
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=instasite-renderer
+
+[Install]
+WantedBy=multi-user.target

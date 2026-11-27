@@ -1,0 +1,12 @@
+name = "gemini-proxy"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_API_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models"
+
+# Secrets (Set via wrangler secret put or local .dev.vars):
+# GEMINI_API_KEY = "..."
+# INTERNAL_SECRET = "..."

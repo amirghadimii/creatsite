@@ -1,0 +1,6 @@
+[Unit]
+Description=Instasite Platform Services Target
+Wants=instasite-pwa.service instasite-renderer.service
+
+[Install]
+WantedBy=multi-user.target

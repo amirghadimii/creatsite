@@ -1,0 +1,133 @@
+# ==============================================================================
+# INSTASITE (اینستاسایت) — CADDY REVERSE PROXY CONFIGURATION
+# ==============================================================================
+# Automatic HTTPS via Let's Encrypt / ZeroSSL with On-Demand TLS for custom domains.
+#
+# Replace 'pwacreat.ir' with your production BASE_DOMAIN or set {$BASE_DOMAIN}.
+#
+# Ports:
+#   apps/pwa:       127.0.0.1:3000 (SaaS Studio & Authentication / Billing API)
+#   apps/renderer:  127.0.0.1:3001 (Multi-tenant SSR & Published Site Renderer)
+#   apps/pwacreat-web: /var/www/instasite/apps/pwacreat-web/dist (Static SPA Frontend)
+# ==============================================================================
+
+{
+    # Global options
+    email info@pwacreat.ir
+
+    # On-Demand TLS rate limiting to prevent certificate issuance abuse
+    on_demand_tls {
+        interval 2m
+        burst 5
+    }
+
+    # Logging
+    log {
+        output file /var/log/caddy/access.log {
+            roll_size 50mb
+            roll_keep 10
+        }
+        format json
+    }
+}
+
+# ------------------------------------------------------------------------------
+# 1. BASE DOMAIN & PRODUCT WEB APP (pwacreat.ir, www.pwacreat.ir)
+# ------------------------------------------------------------------------------
+{$BASE_DOMAIN:pwacreat.ir}, www.{$BASE_DOMAIN:pwacreat.ir} {
+    encode gzip zstd
+
+    # Route /api/* to apps/pwa backend
+    handle /api/* {
+        reverse_proxy 127.0.0.1:3000 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # Route /studio/* to apps/pwa SaaS studio
+    handle /studio/* {
+        reverse_proxy 127.0.0.1:3000 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # Route static media assets directly from disk
+    handle /storage/* {
+        uri strip_prefix /storage
+        root * /var/www/instasite/storage
+        file_server
+        header Cache-Control "public, max-age=31536000, immutable"
+    }
+
+    # Serve compiled pwacreat-web SPA (Vite)
+    handle {
+        root * /var/www/instasite/apps/pwacreat-web/dist
+        try_files {path} /index.html
+        file_server
+    }
+}
+
+# ------------------------------------------------------------------------------
+# 2. WILDCARD SUBDOMAINS ({slug}.pwacreat.ir) → apps/renderer
+# ------------------------------------------------------------------------------
+*.{$BASE_DOMAIN:pwacreat.ir} {
+    encode gzip zstd
+
+    # Direct static media streaming from disk (high performance)
+    handle /storage/* {
+        uri strip_prefix /storage
+        root * /var/www/instasite/storage
+        file_server
+        header Cache-Control "public, max-age=31536000, immutable"
+    }
+
+    # Proxy all visitor requests to apps/renderer (port 3001)
+    # The Host header is passed intact so renderer middleware extracts {slug}
+    handle {
+        reverse_proxy 127.0.0.1:3001 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+}
+
+# ------------------------------------------------------------------------------
+# 3. CUSTOM DOMAIN INGRESS HOOK (Task 4.2 Custom Domains)
+# ------------------------------------------------------------------------------
+# Any external custom domain pointed to CUSTOM_DOMAIN_CNAME_TARGET or CUSTOM_DOMAIN_A_IP
+# will hit this catch-all HTTPS listener. Caddy automatically issues and renews
+# Let's Encrypt certificates on-demand and proxies traffic to apps/renderer.
+# ------------------------------------------------------------------------------
+:443 {
+    tls {
+        on_demand
+    }
+
+    encode gzip zstd
+
+    # Serve static assets directly if matched
+    handle /storage/* {
+        uri strip_prefix /storage
+        root * /var/www/instasite/storage
+        file_server
+        header Cache-Control "public, max-age=31536000, immutable"
+    }
+
+    # Proxy to apps/renderer with preserved custom domain Host header
+    handle {
+        reverse_proxy 127.0.0.1:3001 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+}

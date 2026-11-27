@@ -1,0 +1,38 @@
+@import './fonts.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-vazirmatn: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+
+html {
+  direction: rtl;
+  font-family: var(--font-vazirmatn);
+  background-color: #FAF7F2;
+  color: #1E1E1E;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background-color: #FAF7F2;
+  color: #1E1E1E;
+  overflow-x: hidden;
+}
+
+/* Ensure buttons and touch targets are >= 44px on touch devices */
+button, a, input, select, textarea {
+  font-family: inherit;
+}
+
+/* Persian digit utility classes if needed */
+.persian-digits {
+  font-feature-settings: "ss01";
+}
