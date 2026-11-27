@@ -1,0 +1,13 @@
+name = "creatsite-api"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "creatsite-db"
+database_id = "6bafa230-5202-4ce8-a531-a01b286ee576"
+
+[vars]
+BASE_DOMAIN = "pwacreat.ir"
+PLANS_CONFIG = "{\"starter\":0,\"pro\":490000,\"business\":1200000}"

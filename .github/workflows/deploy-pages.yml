@@ -41,7 +41,7 @@ jobs:
           pnpm --filter pwacreat-web build
         env:
           VITE_BASE_PATH: /creatsite/
-          VITE_API_BASE_URL: https://boys-writer-entering-tunes.trycloudflare.com
+          VITE_API_BASE_URL: https://creatsite-api.amir-ghadimiiiii.workers.dev
 
       - name: Ensure .nojekyll
         run: touch apps/pwacreat-web/dist/.nojekyll
