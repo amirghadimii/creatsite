@@ -2,13 +2,14 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { SiteProjectConfig } from '@instasite/shared';
+import { resolveSiteStorageDir } from '@instasite/crawler/dist/site-storage.js';
 
 /**
  * Resolves the absolute directory where crawled/configured sites reside.
  */
 export function resolveSitesStorageDir(customDir?: string): string {
   if (customDir) return path.resolve(customDir);
-  if (process.env.STORAGE_DIR) return path.resolve(process.env.STORAGE_DIR);
+  if (process.env.STORAGE_DIR || process.env.STORAGE_BASE_DIR) return resolveSiteStorageDir();
 
   const candidates = [
     path.resolve(process.cwd(), '../../storage/sites'),           // monorepo root (apps/renderer → ../../)
@@ -25,7 +26,7 @@ export function resolveSitesStorageDir(customDir?: string): string {
   }
 
   // Fallback to default monorepo layout
-  return path.resolve(process.cwd(), 'packages/crawler/storage/sites');
+  return resolveSiteStorageDir();
 }
 
 export interface LoadedSiteConfig {
@@ -45,7 +46,7 @@ export async function getSiteConfig(
 ): Promise<LoadedSiteConfig | null> {
   if (!slugOrHandle) return null;
   const cleanHandle = slugOrHandle.trim().replace(/^@/, '').toLowerCase();
-  if (!cleanHandle) return null;
+  if (!/^(?!.*\.\.)[a-z0-9_][a-z0-9._-]{0,62}$/.test(cleanHandle)) return null;
 
   const baseDir = resolveSitesStorageDir(storageDir);
   const siteDir = path.join(baseDir, cleanHandle);
@@ -81,7 +82,7 @@ export async function getSiteConfig(
     const versionToLoad = currentVersion ?? (fs.existsSync(versionsDir) ? highestVersion : undefined);
 
     // If a version number is determined, try reading that specific immutable version
-    if (versionToLoad) {
+    if (versionToLoad && !parsed.publishedAt) {
       const versionFile = path.join(siteDir, 'versions', `v${versionToLoad}.json`);
       try {
         const vRaw = await fsp.readFile(versionFile, 'utf8');
@@ -110,6 +111,11 @@ export async function getSiteConfig(
     };
   } catch (err: any) {
     if (err.code === 'ENOENT') {
+      const sourceHandle = cleanHandle.replace(/^ig(?=-u)/, '').replace(/-d/g, '.').replace(/-u/g, '_');
+      if (sourceHandle !== cleanHandle) {
+        const source = await getSiteConfig(sourceHandle, baseDir);
+        if (source?.config.publish.subdomain === cleanHandle) return source;
+      }
       return null;
     }
     console.error(`[config-loader] Error reading config for "${cleanHandle}":`, err);

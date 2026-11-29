@@ -1,16 +1,12 @@
 import type { NextConfig } from 'next';
-import path from 'node:path';
 
 const nextConfig: NextConfig = {
-  // Serve local storage files (WebP assets) at /storage/sites/...
-  // The monorepo root storage/ directory is two levels up from apps/renderer/
   async rewrites() {
-    return [
-      {
-        source: '/storage/:path*',
-        destination: '/api/storage/:path*',
-      },
-    ];
+    return {
+      beforeFiles: [{ source: '/storage/sites/:handle/assets/:file', destination: '/api/site-assets/:handle/:file' }],
+      afterFiles: [],
+      fallback: [],
+    };
   },
   // Allow images from /storage for Next.js <Image> if ever needed
   images: {

@@ -31,12 +31,14 @@ interface MySitesScreenProps {
   onNewSite: () => void;
   onPreviewSite: (site: SiteData) => void;
   onEditSite: (site: SiteData) => void;
+  onLogin?: () => void;
 }
 
 export const MySitesScreen: React.FC<MySitesScreenProps> = ({
   onNewSite,
   onPreviewSite,
   onEditSite,
+  onLogin,
 }) => {
   // Authentication & session state
   const [authChecking, setAuthChecking] = useState(true);
@@ -155,7 +157,8 @@ export const MySitesScreen: React.FC<MySitesScreenProps> = ({
       setLoginStep('phone');
       setOtpCode('');
       setLoginError(null);
-      await loadSites();
+      if (onLogin) onLogin();
+      else await loadSites();
     } catch (err: any) {
       const msg = err.data?.error || err.message || 'خطا در بررسی کد تایید';
       setLoginError(msg);

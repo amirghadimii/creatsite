@@ -88,10 +88,12 @@ export class SqliteRepository implements IRepository {
   private loadDiskConfig(handle: string): SiteProjectConfig | null {
     try {
       const clean = handle.replace(/^@/, '').toLowerCase().trim();
-      let storageDir = process.env.STORAGE_BASE_DIR || path.join(process.cwd(), 'storage');
-      let candidate = path.join(storageDir, 'sites', clean, 'site-config.json');
+      if (!/^(?!.*\.\.)[a-z0-9_][a-z0-9._-]{0,62}$/.test(clean)) return null;
+      const configuredSites = process.env.STORAGE_DIR;
+      const storageDir = process.env.STORAGE_BASE_DIR || path.join(process.cwd(), 'storage');
+      let candidate = path.join(configuredSites || path.join(storageDir, 'sites'), clean, 'site-config.json');
 
-      if (!fs.existsSync(candidate)) {
+      if (!configuredSites && !fs.existsSync(candidate)) {
         // Search workspace root if cwd was a sub-package
         let dir = process.cwd();
         for (let i = 0; i < 4; i++) {
@@ -287,7 +289,7 @@ export class SqliteRepository implements IRepository {
       }
     }
 
-    if (!project) return null;
+    if (!project || (project.ownerUserId && project.ownerUserId !== ownerUserId)) return null;
 
     project.ownerUserId = ownerUserId;
     const now = new Date().toISOString();
@@ -1021,7 +1023,7 @@ export class InMemoryRepository implements IRepository {
 
   linkProjectToOwner(idOrHandleOrSubdomain: string, ownerUserId: string): SiteProjectConfig | null {
     const p = this.getProject(idOrHandleOrSubdomain);
-    if (!p) return null;
+    if (!p || (p.ownerUserId && p.ownerUserId !== ownerUserId)) return null;
     p.ownerUserId = ownerUserId;
     p.updatedAt = new Date().toISOString();
     this.saveProject(p, ownerUserId);

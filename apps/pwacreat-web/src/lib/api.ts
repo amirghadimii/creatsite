@@ -203,6 +203,28 @@ export class ApiClient {
     return res.sites || [];
   }
 
+  async crawlSite(handle: string, signal: AbortSignal): Promise<SiteListItem> {
+    const response = await this.request<{ config?: SiteListItem }>('/api/crawl', {
+      method: 'POST',
+      body: JSON.stringify({ handle }),
+      signal,
+    });
+    if (!response?.config?.projectId || !response.config.business) {
+      throw new ApiError(502, 'سرور اطلاعات سایت را برنگرداند.');
+    }
+    return response.config;
+  }
+
+  async publishSite(projectId: string): Promise<{ publicUrl: string; site: SiteListItem }> {
+    return this.request(`/api/sites/${encodeURIComponent(projectId)}/publish`, {
+      method: 'POST',
+    });
+  }
+
+  assetUrl(asset?: string): string | undefined {
+    return asset?.startsWith('/storage/sites/') ? `${this.baseUrl}${asset}` : asset;
+  }
+
   async getSite(idOrHandle: string): Promise<SiteListItem> {
     return this.request<SiteListItem>(`/api/sites/${encodeURIComponent(idOrHandle)}`, {
       method: 'GET',
@@ -261,23 +283,36 @@ export function projectToSiteData(project: SiteListItem): SiteData {
       : '#0E7A5F');
 
   const domain =
-    project.publish?.customDomain ||
+    (project.publish?.status === 'live' ? project.publish?.customDomain : null) ||
     (project.publish?.subdomain ? `${project.publish.subdomain}.pwacreat.ir` : `${project.business?.handle || 'site'}.pwacreat.ir`);
 
   const items: CatalogItem[] = (project.business?.services || []).map((s, idx) => ({
     id: s.id || `item-${idx + 1}`,
     title: s.title || `خدمت ${idx + 1}`,
     description: s.description || '',
-    price: s.price ?? 0,
+    price: s.price ?? null,
     category: s.category || 'خدمات',
     badge: s.badge || undefined,
+    image: api.assetUrl(s.image),
   }));
+
+  const sectionEnabled = (key: string) => project.sectionsOrder?.find((section) => section.key === key)?.enabled ?? true;
 
   return {
     id: project.projectId || project.id || `site-${project.business?.handle}`,
     handle: project.business?.handle || '',
     title: project.business?.name || `کسب‌وکار @${project.business?.handle}`,
-    bio: project.business?.tagline || project.business?.description || '',
+    bio: project.business?.tagline || project.business?.description || project.business?.about || '',
+    about: project.business?.about,
+    logo: api.assetUrl(project.business?.logo),
+    publicUrl: project.publish?.publicUrl || undefined,
+    template: project.design?.template === 'minimal' ? 'minimal' : project.design?.template === 'modern' ? 'catalog' : 'editorial',
+    sections: {
+      hero: sectionEnabled('hero'),
+      menu: sectionEnabled('services'),
+      contact: sectionEnabled('contact'),
+      about: Boolean(project.business?.about),
+    },
     domain,
     address: project.business?.addresses?.[0]?.text || '',
     phone: project.business?.phones?.[0] || '',
@@ -286,6 +321,30 @@ export function projectToSiteData(project: SiteListItem): SiteData {
     isSample: false,
     createdAt: project.createdAt || new Date().toISOString(),
     items,
+  };
+}
+
+export function applySiteEdits(project: SiteListItem, site: SiteData): SiteListItem {
+  const visibility: Record<string, boolean> = site.sections
+    ? { hero: site.sections.hero, services: site.sections.menu, contact: site.sections.contact }
+    : {};
+  const templates = { editorial: 'classic', minimal: 'minimal', catalog: 'modern' };
+  return {
+    ...project,
+    business: {
+      ...project.business,
+      name: site.title,
+      tagline: site.bio,
+    },
+    design: {
+      ...project.design,
+      template: site.template ? templates[site.template] : project.design?.template,
+      tokens: { ...project.design?.tokens, '--color-primary': site.themeColor },
+    },
+    sectionsOrder: project.sectionsOrder?.map((section) => ({
+      ...section,
+      enabled: visibility[section.key] ?? section.enabled,
+    })),
   };
 }
 

@@ -141,7 +141,10 @@ PAYMENT_CALLBACK_URL=https://pwacreat.ir/api/billing/callback
 # مسیرهای فایل سرور
 SQLITE_DB_PATH=/var/www/instasite/storage/instasite.db
 STORAGE_BASE_DIR=/var/www/instasite/storage
+STORAGE_DIR=/var/www/instasite/storage/sites
 ```
+
+برای فرانت‌اند GitHub Pages، متغیر Actions به نام `NEXT_BACKEND_URL` را روی مبدأ HTTPS سرویس Next.js تنظیم کنید. این سرویس باید API ساخت و انتشار و مسیر تصاویر `/storage/sites/` را ارائه دهد. فرانت‌اند و رندرر با تنظیم `BASE_DOMAIN` یکسان به همان پروژه‌ها سرویس می‌دهند.
 
 ---
 

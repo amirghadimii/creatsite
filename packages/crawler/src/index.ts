@@ -8,3 +8,4 @@ export * from './pipeline.js';
 export * from './reference-crawler.js';
 export * from './crawl-to-config.js';
 export * from './version-store.js';
+export * from './site-storage.js';

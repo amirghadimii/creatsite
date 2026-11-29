@@ -2,9 +2,10 @@ export interface CatalogItem {
   id: string;
   title: string;
   description: string;
-  price: number;
+  price: number | null;
   category: string;
   badge?: string;
+  image?: string;
 }
 
 export interface SiteData {
@@ -12,6 +13,11 @@ export interface SiteData {
   handle: string;
   title: string;
   bio: string;
+  about?: string;
+  logo?: string;
+  publicUrl?: string;
+  template?: 'editorial' | 'minimal' | 'catalog';
+  sections?: { hero: boolean; menu: boolean; contact: boolean; about: boolean };
   domain: string;
   address: string;
   phone: string;

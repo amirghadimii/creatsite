@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const slug = await getSubdomainSlug();
   const loaded = slug ? await getSiteConfig(slug) : null;
 
-  if (!loaded) {
+  if (loaded?.config.publish.status !== 'live') {
     return { title: '404 — صفحه یافت نشد' };
   }
 
@@ -43,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
       images: config.business.heroImage
         ? [
             {
-              url: `${siteUrl}${config.business.heroImage}`,
+              url: new URL(config.business.heroImage, siteUrl).href,
               width: 1200,
               height: 900,
               alt: config.business.name,
@@ -63,7 +63,7 @@ export default async function SubdomainHomePage() {
 
   const loaded = await getSiteConfig(slug);
 
-  if (!loaded) {
+  if (loaded?.config.publish.status !== 'live') {
     notFound();
   }
 
@@ -105,7 +105,7 @@ export default async function SubdomainHomePage() {
       {/* Schema.org LocalBusiness JSON-LD — only real config fields */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       <ClientSiteRenderer config={config} />
     </div>

@@ -52,7 +52,7 @@ export const LivePreviewScreen: React.FC<LivePreviewScreenProps> = ({
               <div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-bold text-[#1E1E1E]">{siteData.title}</span>
-                  <span className="text-[10px] bg-[#E8E2D8] text-[#4A504C] px-1.5 py-0.5 rounded font-medium">نمونه نمایشی</span>
+                  {siteData.isSample && <span className="text-[10px] bg-[#E8E2D8] text-[#4A504C] px-1.5 py-0.5 rounded font-medium">نمونه نمایشی</span>}
                 </div>
                 <span className="text-xs text-[#717873] font-mono dir-ltr text-right" dir="ltr">
                   {siteData.domain}
@@ -131,7 +131,7 @@ export const LivePreviewScreen: React.FC<LivePreviewScreenProps> = ({
               
               {/* Scrollable content area */}
               <div className="h-[480px] overflow-y-auto overflow-x-hidden">
-                <SitePreviewContent siteData={siteData} activePaletteHex="#0E7A5F" />
+                <SitePreviewContent siteData={siteData} activePaletteHex={siteData.themeColor} templateId={siteData.template} visibleSections={siteData.sections} />
               </div>
 
               {/* Bottom bar pill on desktop */}
@@ -158,7 +158,7 @@ export const LivePreviewScreen: React.FC<LivePreviewScreenProps> = ({
 
               {/* Scrollable desktop content */}
               <div className="h-[480px] overflow-y-auto overflow-x-hidden">
-                <SitePreviewContent siteData={siteData} activePaletteHex="#0E7A5F" />
+                <SitePreviewContent siteData={siteData} activePaletteHex={siteData.themeColor} templateId={siteData.template} visibleSections={siteData.sections} />
               </div>
             </div>
           )}

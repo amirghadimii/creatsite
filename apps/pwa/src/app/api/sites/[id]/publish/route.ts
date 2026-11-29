@@ -1,24 +1,11 @@
 import { NextResponse } from 'next/server';
 import path from 'node:path';
 import fs from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { resolveSiteStorageDir } from '@instasite/crawler';
 import { logger } from '@instasite/shared';
 import { store } from '../../../../../lib/store';
 import { getAuthSession, getCorsHeaders } from '../../../../../lib/auth';
-
-function resolveStorageBaseDir(): string {
-  if (process.env.STORAGE_BASE_DIR) return path.resolve(process.env.STORAGE_BASE_DIR);
-  let dir = process.cwd();
-  for (let i = 0; i < 4; i++) {
-    const candidate = path.join(dir, 'storage', 'sites');
-    if (fs.existsSync(candidate) || fs.existsSync(path.join(dir, 'pnpm-workspace.yaml'))) {
-      return candidate;
-    }
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  return path.resolve(process.cwd(), 'storage/sites');
-}
 
 export async function OPTIONS(request: Request) {
   return new NextResponse(null, { status: 204, headers: getCorsHeaders(request) });
@@ -56,6 +43,9 @@ export async function POST(
 
   const publishedAt = new Date().toISOString();
   const subdomain = project.publish?.subdomain || project.business?.handle || id;
+  const publicUrl = process.env.NODE_ENV === 'development'
+    ? `http://localhost:3001/?subdomain=${encodeURIComponent(subdomain)}`
+    : `https://${subdomain}.${process.env.BASE_DOMAIN || 'pwacreat.ir'}`;
 
   project.publish = {
     mode: project.publish?.mode || 'subdomain',
@@ -65,43 +55,50 @@ export async function POST(
     consentAcceptedAt: project.publish?.consentAcceptedAt || publishedAt,
     status: 'live',
     publishedAt,
-    publicUrl: `https://${subdomain}.pwacreat.ir`,
+    publicUrl,
   };
   project.updatedAt = publishedAt;
+  project.ownerUserId = auth.user.id;
 
-  // 1. Update in SQLite store
-  store.saveProject(project, auth.user.id);
-
-  // 2. Sync to disk site-config.json so renderer serves published state
   const handle = project.business?.handle || subdomain;
-  if (handle) {
-    try {
-      const storageBaseDir = resolveStorageBaseDir();
-      const siteDir = path.join(storageBaseDir, handle);
-      const siteConfigPath = path.join(siteDir, 'site-config.json');
-      fs.mkdirSync(siteDir, { recursive: true });
+  if (!/^(?!.*\.\.)[a-z0-9_][a-z0-9._]{0,29}$/i.test(handle) || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(subdomain)) {
+    return NextResponse.json({ error: 'آدرس سایت معتبر نیست.' }, { status: 400, headers: corsHeaders });
+  }
 
-      let existingData: any = {};
-      if (fs.existsSync(siteConfigPath)) {
-        try {
-          existingData = JSON.parse(fs.readFileSync(siteConfigPath, 'utf8'));
-        } catch {}
-      }
-
-      const updatedPayload = {
-        ...existingData,
-        config: project,
-        sourceHandle: handle,
-        fetchedAt: existingData.fetchedAt || publishedAt,
-        publishedAt,
-        publicUrl: `https://${subdomain}.pwacreat.ir`,
-        isDemo: false,
-      };
-
-      fs.writeFileSync(siteConfigPath, JSON.stringify(updatedPayload, null, 2), 'utf8');
-    } catch (err) {
-      logger.warn('publish', '[publish] Could not write site-config.json to disk', err);
+  const siteDir = path.join(resolveSiteStorageDir(), handle);
+  const siteConfigPath = path.join(siteDir, 'site-config.json');
+  const tempPath = path.join(siteDir, `site-config-${randomUUID()}.tmp`);
+  try {
+    fs.mkdirSync(siteDir, { recursive: true });
+    let existingData: { fetchedAt?: string } = {};
+    let previous: string | undefined;
+    if (fs.existsSync(siteConfigPath)) {
+      previous = fs.readFileSync(siteConfigPath, 'utf8');
+      try { existingData = JSON.parse(previous); } catch {}
     }
+
+    fs.writeFileSync(tempPath, JSON.stringify({
+      ...existingData,
+      config: project,
+      sourceHandle: handle,
+      fetchedAt: existingData.fetchedAt || publishedAt,
+      publishedAt,
+      publicUrl,
+      isDemo: false,
+    }, null, 2), 'utf8');
+    fs.renameSync(tempPath, siteConfigPath);
+    try {
+      store.saveProject(project, auth.user.id);
+    } catch (err) {
+      if (previous === undefined) fs.unlinkSync(siteConfigPath);
+      else fs.writeFileSync(siteConfigPath, previous, 'utf8');
+      throw err;
+    }
+  } catch (err) {
+    logger.error('publish', 'Could not persist the published site', err);
+    return NextResponse.json({ error: 'ذخیرهٔ سایت برای انتشار انجام نشد.' }, { status: 500, headers: corsHeaders });
+  } finally {
+    if (fs.existsSync(tempPath)) fs.rmSync(tempPath, { force: true });
   }
 
   return NextResponse.json(
@@ -109,7 +106,7 @@ export async function POST(
       success: true,
       message: 'سایت با موفقیت منتشر شد.',
       site: project,
-      publicUrl: `https://${subdomain}.pwacreat.ir`,
+      publicUrl,
     },
     { status: 200, headers: corsHeaders }
   );

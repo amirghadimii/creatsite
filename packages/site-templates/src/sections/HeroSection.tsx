@@ -37,7 +37,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ config, onBookingClick
             className="text-base sm:text-lg lg:text-xl font-normal leading-relaxed mb-8 max-w-2xl opacity-90"
             style={{ color: 'var(--color-text)' }}
           >
-            {business.tagline}
+            {business.tagline || business.about}
           </p>
 
           <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">

@@ -1,26 +1,11 @@
 import { NextResponse } from 'next/server';
 import path from 'node:path';
 import fs from 'node:fs';
-import { InstagramCrawlPipeline, CrawlerError, crawlResultToSiteConfig } from '@instasite/crawler';
-import { InstasiteAiClient } from '@instasite/ai-engine';
+import { InstagramCrawlPipeline, CrawlerError, crawlResultToSiteConfig, resolveSiteStorageDir } from '@instasite/crawler';
+import { enrichSiteConfig, InstasiteAiClient } from '@instasite/ai-engine';
 import { logger } from '@instasite/shared';
 import { store } from '../../../lib/store';
 import { getAuthSession, getCorsHeaders } from '../../../lib/auth';
-
-function resolveStorageBaseDir(): string {
-  if (process.env.STORAGE_BASE_DIR) return path.resolve(process.env.STORAGE_BASE_DIR);
-  let dir = process.cwd();
-  for (let i = 0; i < 4; i++) {
-    const candidate = path.join(dir, 'storage', 'sites');
-    if (fs.existsSync(candidate) || fs.existsSync(path.join(dir, 'pnpm-workspace.yaml'))) {
-      return candidate;
-    }
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  return path.resolve(process.cwd(), 'storage/sites');
-}
 
 export async function OPTIONS(request: Request) {
   return new NextResponse(null, { status: 204, headers: getCorsHeaders(request) });
@@ -30,18 +15,19 @@ export async function POST(request: Request) {
   const corsHeaders = getCorsHeaders(request);
   try {
     const body = await request.json();
-    const rawHandle = body.handle || '';
-    const tier = body.tier || 'fast';
-    const vertical = body.vertical || 'corporate';
+    const rawHandle: string = typeof body?.handle === 'string' ? body.handle.trim() : '';
+    const tier = body?.tier || 'fast';
+    const vertical = body?.vertical || 'corporate';
 
     // Clean handle: remove @, URLs, trailing slashes
     const cleanHandle = rawHandle
-      .replace(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\//, '')
-      .replace(/[@/]/g, '')
-      .trim()
+      .replace(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\//i, '')
+      .replace(/^@/, '')
+      .split(/[?#]/, 1)[0]
+      .replace(/\/$/, '')
       .toLowerCase();
 
-    if (!cleanHandle) {
+    if (!/^(?!.*\.\.)(?!.*\.$)[a-z0-9_][a-z0-9._]{0,29}$/.test(cleanHandle)) {
       return NextResponse.json(
         { success: false, error: 'لطفاً آی‌دی پیج اینستاگرام را وارد کنید.' },
         { status: 400, headers: corsHeaders }
@@ -50,6 +36,21 @@ export async function POST(request: Request) {
 
     const projectId = `proj_${cleanHandle}_${Date.now()}`;
     const isMock = process.env.CRAWL_MOCK === 'true';
+    const auth = getAuthSession(request);
+    const existing = store.getProject(cleanHandle);
+
+    if (existing?.ownerUserId) {
+      if (existing.business.handle !== cleanHandle || existing.ownerUserId !== auth?.user?.id) {
+        return NextResponse.json(
+          { success: false, error: 'برای دسترسی به این پروژه با حساب مالک وارد شوید.' },
+          { status: 409, headers: corsHeaders }
+        );
+      }
+      return NextResponse.json(
+        { success: true, projectId: existing.projectId, config: existing },
+        { headers: corsHeaders }
+      );
+    }
 
     let config;
 
@@ -84,7 +85,7 @@ export async function POST(request: Request) {
       }
     } else {
       // REAL CRAWL PIPELINE -> crawl-to-config
-      const storageBaseDir = resolveStorageBaseDir();
+      const storageBaseDir = resolveSiteStorageDir();
       const pipeline = new InstagramCrawlPipeline(storageBaseDir);
 
       try {
@@ -92,14 +93,46 @@ export async function POST(request: Request) {
           handle: cleanHandle,
           tier,
           vertical,
+          persistSiteConfig: false,
         });
 
         // Use canonical SiteProjectConfig produced by crawl-to-config
         config = crawlResult.siteConfig?.config || crawlResultToSiteConfig(crawlResult, { vertical, tier });
+        if (
+          crawlResult.siteConfig && config.business.services.length > 0 &&
+          (process.env.GEMINI_PROXY_URL || process.env.GEMINI_API_KEY)
+        ) {
+          try {
+            const enriched = await enrichSiteConfig(crawlResult.siteConfig);
+            config = {
+              ...enriched.enrichedConfig,
+              business: { ...enriched.enrichedConfig.business, about: enriched.aboutText || config.business.about },
+              sectionsOrder: enriched.enrichedConfig.sectionsOrder.map((section) =>
+                section.key === 'faq' && enriched.faqCount ? { ...section, enabled: true } : section
+              ),
+            };
+          } catch (err) {
+            logger.warn('crawl', 'Gemini enrichment unavailable; using crawled content', err);
+          }
+        }
+        const latestProject = store.getProject(cleanHandle);
+        if (latestProject?.ownerUserId || latestProject?.publish.status === 'live') {
+          return NextResponse.json(
+            { success: false, error: 'این پروژه هم‌زمان به‌روزرسانی شد. سایت را از داشبورد باز کنید.' },
+            { status: 409, headers: corsHeaders }
+          );
+        }
+        if (latestProject?.business.handle === cleanHandle) {
+          config.projectId = latestProject.projectId;
+          config.publish.subdomain = latestProject.publish.subdomain;
+        }
+        if (crawlResult.siteConfig) {
+          await pipeline.saveSiteConfig(cleanHandle, { ...crawlResult.siteConfig, config });
+        }
       } catch (err: any) {
         // If live Instagram rate-limits and fallback to committed cache fixture is requested
         if (
-          (err instanceof CrawlerError || err?.code === 'RATE_LIMITED') &&
+          err?.code === 'RATE_LIMITED' &&
           (body.allowCacheFallback === true || request.headers.get('x-fallback-to-cache') === 'true')
         ) {
           const siteDir = path.join(storageBaseDir, cleanHandle);
@@ -134,7 +167,6 @@ export async function POST(request: Request) {
     }
 
     // Save project (with owner if user is logged in)
-    const auth = getAuthSession(request);
     store.saveProject(config, auth?.user?.id || null);
 
     return NextResponse.json(

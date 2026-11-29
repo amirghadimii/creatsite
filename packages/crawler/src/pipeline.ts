@@ -38,6 +38,7 @@ export interface CrawlPipelineOptions {
   onProgress?: (event: PipelineProgressEvent) => void;
   storageBaseDir?: string;
   cachedConfig?: SiteProjectConfig | null;
+  persistSiteConfig?: boolean;
 }
 
 export interface PipelineExecutionResult {
@@ -257,7 +258,7 @@ export class InstagramCrawlPipeline {
     result.siteConfig = buildSiteConfigWithMeta(result, mapOptions);
 
     // Persist site-config.json next to crawl-cache.json
-    await this.saveSiteConfig(cleanHandle, result.siteConfig);
+    if (options.persistSiteConfig !== false) await this.saveSiteConfig(cleanHandle, result.siteConfig);
 
     onProgress?.({
       stage: 'completed',

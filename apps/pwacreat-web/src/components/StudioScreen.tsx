@@ -28,10 +28,10 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
   const [activePalette, setActivePalette] = useState<string>(siteData.themeColor || '#0E7A5F');
 
   // قالب فعال (پیش‌فرض ادیتوریال کلاسیک برنده Variant A)
-  const [activeTemplate, setActiveTemplate] = useState<'editorial' | 'minimal' | 'catalog'>('editorial');
+  const [activeTemplate, setActiveTemplate] = useState<'editorial' | 'minimal' | 'catalog'>(siteData.template ?? 'editorial');
 
   // تاگل بخش‌ها
-  const [sections, setSections] = useState<VisibleSections>({
+  const [sections, setSections] = useState<VisibleSections>(siteData.sections ?? {
     hero: true,
     menu: true,
     contact: true,
@@ -58,6 +58,8 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
       title: customTitle,
       bio: customBio,
       themeColor: activePalette,
+      template: activeTemplate,
+      sections,
     });
   };
 
@@ -359,15 +361,6 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
                   />
                 </label>
 
-                <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[#FAF7F2] cursor-pointer text-xs font-semibold text-[#1E1E1E]">
-                  <span>داستان ما (درباره کسب‌وکار)</span>
-                  <input
-                    type="checkbox"
-                    checked={sections.about}
-                    onChange={() => handleToggleSection('about')}
-                    className="w-4 h-4 rounded text-[#0E7A5F] accent-[#0E7A5F] cursor-pointer"
-                  />
-                </label>
               </div>
             </div>
 
@@ -393,7 +386,7 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
 
                 <div>
                   <label className="block text-[11px] font-semibold text-[#717873] mb-1">
-                    متن بیوگرافی:
+                    معرفی کوتاه کسب‌وکار:
                   </label>
                   <textarea
                     rows={2}
@@ -422,12 +415,6 @@ export const StudioScreen: React.FC<StudioScreenProps> = ({
         </button>
       </div>
 
-      {/* Footer info note */}
-      <footer className="w-full max-w-7xl mx-auto px-4 text-center mt-6">
-        <p className="text-[11px] text-[#717873]">
-          استودیو شخصی‌سازی ادیتوریال — تمامی تغییرات در حافظه محلی ذخیره می‌شوند
-        </p>
-      </footer>
     </div>
   );
 };

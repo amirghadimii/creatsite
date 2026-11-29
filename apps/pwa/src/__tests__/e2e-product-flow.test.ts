@@ -1,4 +1,4 @@
-import { describe, it, before, after } from 'node:test';
+import { describe, it, before, after, mock } from 'node:test';
 import assert from 'node:assert';
 import http from 'node:http';
 import path from 'node:path';
@@ -7,6 +7,7 @@ import React from 'react';
 import ReactDOMServer from 'react-dom/server';
 import { getDevOutbox, closeDb, SqliteRepository, SiteProjectConfig } from '@instasite/shared';
 import { SiteRenderer } from '@instasite/site-templates';
+import { serveSiteImage } from '@instasite/crawler';
 import { PersistentProjectStore } from '../lib/store';
 
 // Import real route handlers from apps/pwa
@@ -16,6 +17,7 @@ import {
   OPTIONS as handleSessionOptions,
 } from '../app/api/auth/session/route';
 import { GET as handleSitesGet, OPTIONS as handleSitesOptions } from '../app/api/sites/route';
+import { POST as handleClaimSite } from '../app/api/sites/claim/route';
 import {
   GET as handleSiteGetById,
   PUT as handleSitePutById,
@@ -25,28 +27,14 @@ import {
 import { POST as handleSitePublish, OPTIONS as handlePublishOptions } from '../app/api/sites/[id]/publish/route';
 import { POST as handleCrawlPost, OPTIONS as handleCrawlOptions } from '../app/api/crawl/route';
 
-function resolveStorageBaseDir(): string {
-  if (process.env.STORAGE_BASE_DIR) return path.resolve(process.env.STORAGE_BASE_DIR);
-  let dir = process.cwd();
-  for (let i = 0; i < 4; i++) {
-    const candidate = path.join(dir, 'storage', 'sites');
-    if (fs.existsSync(candidate) || fs.existsSync(path.join(dir, 'pnpm-workspace.yaml'))) {
-      return candidate;
-    }
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  return path.resolve(process.cwd(), 'storage/sites');
-}
+const testRoot = path.resolve('storage');
+fs.mkdirSync(testRoot, { recursive: true });
+const testDir = fs.mkdtempSync(path.join(testRoot, 'instasite-e2e-'));
+const sitesDir = path.join(testDir, 'sites');
+const testOutboxPath = path.join(testDir, 'test-e2e-outbox.json');
+const liveInstagram = process.env.LIVE_INSTAGRAM === 'true';
 
-const testDbPath = path.resolve(process.cwd(), 'storage/test-e2e-flow.db');
-const testOutboxPath = path.resolve(process.cwd(), 'storage/test-e2e-outbox.json');
-
-// Global flag recording live crawl vs fixture for the final audit report
-export let crawlExecutionResultType: 'live' | 'fixture' = 'live';
-
-describe('Task 6.2: End-to-End Real Page Through Full Product Flow', () => {
+describe('Instagram-to-website product flow', () => {
   let server: http.Server;
   let serverUrl: string;
   let authToken: string;
@@ -54,30 +42,58 @@ describe('Task 6.2: End-to-End Real Page Through Full Product Flow', () => {
   let crawledProjectId: string;
   let crawledConfig: SiteProjectConfig;
 
-  let originalSiteConfig: string | null = null;
-  const appwebinoConfigPath = path.join(resolveStorageBaseDir(), 'appwebino', 'site-config.json');
-
   before(async () => {
-    // Backup original site-config if present to ensure clean isolation
-    if (fs.existsSync(appwebinoConfigPath)) {
-      originalSiteConfig = fs.readFileSync(appwebinoConfigPath, 'utf8');
-    }
-
     // 1. Setup isolated database and dev SMS outbox for test
-    process.env.SQLITE_DB_PATH = testDbPath;
+    process.env.STORAGE_DIR = sitesDir;
+    process.env.SQLITE_DB_PATH = ':memory:';
     process.env.SMS_DEV_MODE = 'true';
     process.env.SMS_OUTBOX_PATH = testOutboxPath;
     delete process.env.CRAWL_MOCK; // Ensure CRAWL_MOCK is NOT set (never silent mock default)
 
-    closeDb();
-    if (fs.existsSync(testDbPath)) {
-      try { fs.unlinkSync(testDbPath); } catch {}
-    }
-    if (fs.existsSync(testOutboxPath)) {
-      try { fs.unlinkSync(testOutboxPath); } catch {}
+    if (!liveInstagram) {
+      const imageUrl = 'https://instagram.fixture.test/photo.svg';
+      const geminiUrl = 'https://gemini.fixture.test/api/generate';
+      const profile = {
+        xig_user_by_username: {
+          username: 'appwebino',
+          full_name: 'اپ وبینو',
+          biography: 'طراحی و توسعه وب‌سایت کسب‌وکار',
+          profile_pic_url: imageUrl,
+          is_private: false,
+          all_media_count: 12,
+        },
+        polaris_ordered_timeline_connection: {
+          edges: Array.from({ length: 12 }, (_, index) => ({
+            node: { pk: index + 1, code: `post${index + 1}`, caption: `خدمت طراحی شماره ${index + 1}`, display_url: imageUrl },
+          })),
+        },
+      };
+      const originalFetch = globalThis.fetch;
+      process.env.GEMINI_PROXY_URL = geminiUrl;
+      mock.method(globalThis, 'fetch', async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+        const url = String(input);
+        if (url === 'https://www.instagram.com/appwebino/') {
+          return new Response(`<script type="application/json">${JSON.stringify(profile)}</script>`);
+        }
+        if (url.startsWith('https://www.instagram.com/')) return new Response(null, { status: 404 });
+        if (url === imageUrl) {
+          return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90"><rect width="120" height="90" fill="navy"/></svg>');
+        }
+        if (url === geminiUrl) {
+          const { action, prompt } = JSON.parse(String(init?.body));
+          assert.strictEqual(action, 'enrich');
+          assert.match(prompt, /خدمت طراحی شماره/);
+          return Response.json({
+            success: true,
+            data: { tagline: 'طراحی سایت برای کسب‌وکارها', about: profile.xig_user_by_username.biography },
+          });
+        }
+        return originalFetch(input, init);
+      });
     }
 
-    const testRepo = new SqliteRepository(testDbPath);
+    closeDb();
+    const testRepo = new SqliteRepository(':memory:');
     (globalThis as any).__instasite_sqlite_store__ = new PersistentProjectStore(testRepo);
 
     // 2. Start real Node HTTP server serving the apps/pwa API routes
@@ -123,6 +139,8 @@ describe('Task 6.2: End-to-End Real Page Through Full Product Flow', () => {
           } else if (pathname === '/api/sites') {
             if (method === 'OPTIONS') webResponse = await handleSitesOptions(webRequest);
             else if (method === 'GET') webResponse = await handleSitesGet(webRequest);
+          } else if (pathname === '/api/sites/claim' && method === 'POST') {
+            webResponse = await handleClaimSite(webRequest);
           } else if (pathname.endsWith('/publish')) {
             const sub = pathname.replace('/api/sites/', '').replace('/publish', '');
             const id = decodeURIComponent(sub);
@@ -169,19 +187,16 @@ describe('Task 6.2: End-to-End Real Page Through Full Product Flow', () => {
   });
 
   after(async () => {
-    closeDb();
     if (server) {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
-    if (fs.existsSync(testDbPath)) {
-      try { fs.unlinkSync(testDbPath); } catch {}
-    }
-    if (fs.existsSync(testOutboxPath)) {
-      try { fs.unlinkSync(testOutboxPath); } catch {}
-    }
-    // Restore original site-config for clean workspace state
-    if (originalSiteConfig && fs.existsSync(appwebinoConfigPath)) {
-      try { fs.writeFileSync(appwebinoConfigPath, originalSiteConfig, 'utf8'); } catch {}
+    closeDb();
+    mock.reset();
+    try {
+      fs.rmSync(testDir, { recursive: true, force: true, maxRetries: 3 });
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EPERM') throw err;
+      console.warn(`Windows kept the isolated test files at ${testDir}`);
     }
   });
 
@@ -235,7 +250,7 @@ describe('Task 6.2: End-to-End Real Page Through Full Product Flow', () => {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${authToken}`,
       },
-      body: JSON.stringify({ handle: 'non_existent_fake_handle_998877665544' }),
+      body: JSON.stringify({ handle: 'nonexistent_998877665544xyz' }),
     });
 
     assert.strictEqual(res.status, 404);
@@ -245,44 +260,22 @@ describe('Task 6.2: End-to-End Real Page Through Full Product Flow', () => {
     assert.ok(errData.error.includes('does not exist') || errData.error.includes('not found'));
   });
 
-  it('Step 3: Real Crawl Pipeline against @appwebino → real SiteProjectConfig created', async () => {
-    // Attempt live crawl first
-    let res = await fetch(`${serverUrl}/api/crawl`, {
+  it('Step 3: Crawl and enrich the public profile to create a SiteProjectConfig', async () => {
+    const res = await fetch(`${serverUrl}/api/crawl`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${authToken}`,
       },
-      body: JSON.stringify({ handle: 'appwebino' }),
+      body: JSON.stringify({ handle: 'https://www.instagram.com/appwebino/?igsh=test' }),
     });
 
-    if (res.status === 429) {
-      // Instagram rate-limited the live request: verify typed error is returned
-      const rateLimitedData = await res.json();
-      assert.strictEqual(rateLimitedData.code, 'RATE_LIMITED');
-      console.warn('Live Instagram rate-limited crawl. Falling back to committed crawl fixture.');
-      crawlExecutionResultType = 'fixture';
-
-      // Fall back to committed crawl-cache fixture with explicit allowCacheFallback flag
-      res = await fetch(`${serverUrl}/api/crawl`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify({ handle: 'appwebino', allowCacheFallback: true }),
-      });
-    } else {
-      crawlExecutionResultType = 'live';
-      console.log('Live Instagram crawl succeeded against real @appwebino profile.');
-    }
-
-    assert.strictEqual(res.status, 200);
     const crawlData = await res.json();
+    assert.strictEqual(res.status, 200, `Crawl failed: ${JSON.stringify(crawlData)}`);
     assert.strictEqual(crawlData.success, true);
     assert.ok(crawlData.projectId, 'Expected projectId');
     crawledProjectId = crawlData.projectId;
     crawledConfig = crawlData.config;
+    if (!liveInstagram) assert.strictEqual(crawledConfig.business.tagline, 'طراحی سایت برای کسب‌وکارها');
 
     // ── Assertions on real SiteProjectConfig from crawl ──
     assert.strictEqual(crawledConfig.business.handle, 'appwebino');
@@ -322,6 +315,13 @@ describe('Task 6.2: End-to-End Real Page Through Full Product Flow', () => {
   });
 
   it('Step 4: The site appears in GET /api/sites for the authenticated user', async () => {
+    const claim = await fetch(`${serverUrl}/api/sites/claim`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+      body: JSON.stringify({ projectId: crawledProjectId }),
+    });
+    assert.strictEqual(claim.status, 200);
+
     const res = await fetch(`${serverUrl}/api/sites`, {
       headers: { Authorization: `Bearer ${authToken}` },
     });
@@ -389,13 +389,16 @@ describe('Task 6.2: End-to-End Real Page Through Full Product Flow', () => {
 
   it('Step 7: The renderer route serves the published site (assert real brand title + service count + studio change)', async () => {
     // 1. Verify published state in site-config.json on disk
-    const diskPath = path.join(resolveStorageBaseDir(), 'appwebino', 'site-config.json');
+    const diskPath = path.join(sitesDir, 'appwebino', 'site-config.json');
     assert.ok(fs.existsSync(diskPath), `Expected site-config.json on disk at: ${diskPath}`);
     const diskContent = JSON.parse(fs.readFileSync(diskPath, 'utf8'));
     const diskConfig = diskContent.config || diskContent;
 
     assert.strictEqual(diskConfig.publish.status, 'live');
     assert.strictEqual(diskConfig.business.tagline, 'استودیوی تخصصی طراحی وب‌اپلیکیشن و راهکارهای آنلاین');
+    const image = await serveSiteImage('appwebino', path.basename(diskConfig.business.logo));
+    assert.strictEqual(image.status, 200);
+    assert.strictEqual(image.headers.get('Content-Type'), 'image/webp');
 
     // 2. Render static markup using SiteRenderer with the published config
     const html = ReactDOMServer.renderToStaticMarkup(

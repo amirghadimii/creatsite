@@ -32,6 +32,7 @@ export function cleanHandle(input: string): string {
     .trim()
     .replace(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\//i, '')
     .replace(/^@+/, '')
+    .split(/[?#]/, 1)[0]
     .replace(/\/+$/, '')
     .toLowerCase();
 }
@@ -42,7 +43,7 @@ export function cleanHandle(input: string): string {
 export function isValidInstagramHandle(handle: string): boolean {
   if (!handle) return false;
   // اینستاگرام: ۱ تا ۳۰ کاراکتر، حروف انگلیسی، اعداد، نقطه و زیرخط
-  const regex = /^[a-zA-Z0-9._]{1,30}$/;
+  const regex = /^(?!.*\.\.)[a-zA-Z0-9._]{1,30}$/;
   return regex.test(handle) && !handle.startsWith('.') && !handle.endsWith('.');
 }
 

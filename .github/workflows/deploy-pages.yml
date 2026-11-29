@@ -37,11 +37,15 @@ jobs:
 
       - name: Build packages and pwacreat-web
         run: |
+          if [[ "$VITE_API_BASE_URL" != https://* ]]; then
+            echo "::error::Set NEXT_BACKEND_URL to the HTTPS origin of the deployed Next.js backend."
+            exit 1
+          fi
           pnpm --filter "./packages/*" build
           pnpm --filter pwacreat-web build
         env:
           VITE_BASE_PATH: /creatsite/
-          VITE_API_BASE_URL: https://creatsite-api.amir-ghadimiiiii.workers.dev
+          VITE_API_BASE_URL: ${{ vars.NEXT_BACKEND_URL }}
 
       - name: Ensure .nojekyll
         run: touch apps/pwacreat-web/dist/.nojekyll

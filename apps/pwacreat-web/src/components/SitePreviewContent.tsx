@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Phone, Clock, Sparkles, Info } from 'lucide-react';
+import { MapPin, Phone, Sparkles, Info } from 'lucide-react';
 import { CANONICAL_SAMPLE_DATA, type SiteData } from '../lib/canonicalData';
 import { formatToman, toPersianDigits } from '../lib/utils';
 
@@ -29,9 +29,9 @@ export const SitePreviewContent: React.FC<SitePreviewContentProps> = ({
   customAbout,
   templateId = 'editorial',
 }) => {
-  const displayTitle = customTitle || siteData.title;
-  const displayBio = customBio || siteData.bio;
-  const displayAbout = customAbout || 'داستان کافه نمونه از سال ۱۳۹۸ آغاز شد؛ مکانی برای گردهمایی دوستداران قهوه باکیفیت و فضایی اختصاصی برای گفتگو و آرامش در قلب پایتخت.';
+  const displayTitle = customTitle ?? siteData.title;
+  const displayBio = customBio ?? siteData.bio;
+  const displayAbout = customAbout ?? siteData.about;
 
   return (
     <div className={`w-full bg-[#FAF7F2] text-[#1E1E1E] min-h-full font-sans antialiased text-right selection:bg-black/10 select-none ${
@@ -48,7 +48,7 @@ export const SitePreviewContent: React.FC<SitePreviewContentProps> = ({
           <span>طراحی ادیتوریال استاندارد (PWA)</span>
         </span>
         <span className="bg-[#FAF7F2]/20 px-2 py-0.5 rounded text-[10px] font-bold">
-          نمونه نمایشی
+          {siteData.isSample ? 'نمونه نمایشی' : 'پیش‌نمایش'}
         </span>
       </div>
 
@@ -60,7 +60,9 @@ export const SitePreviewContent: React.FC<SitePreviewContentProps> = ({
               className="w-14 h-14 rounded-2xl flex items-center justify-center text-[#FAF7F2] font-bold text-2xl shadow-xs transition-colors duration-300 shrink-0"
               style={{ backgroundColor: activePaletteHex }}
             >
-              {displayTitle.charAt(0)}
+              {siteData.logo
+                ? <img src={siteData.logo} alt="" className="h-full w-full rounded-2xl object-cover" />
+                : displayTitle.charAt(0)}
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-[#1E1E1E] tracking-tight">
@@ -78,7 +80,7 @@ export const SitePreviewContent: React.FC<SitePreviewContentProps> = ({
 
           {/* Action Button inside preview */}
           <div className="flex items-center gap-2">
-            {visibleSections.menu && (
+            {visibleSections.menu && siteData.items.length > 0 && (
               <a
                 href="#menu"
                 className="px-4 py-2 rounded-xl text-xs font-bold text-[#FAF7F2] shadow-xs transition-colors duration-200"
@@ -87,7 +89,7 @@ export const SitePreviewContent: React.FC<SitePreviewContentProps> = ({
                 مشاهده منو و کاتالوگ
               </a>
             )}
-            {visibleSections.contact && (
+            {visibleSections.contact && (siteData.phone || siteData.address) && (
               <a
                 href="#contact"
                 className="px-3.5 py-2 rounded-xl text-xs font-medium bg-[#FAF7F2] border border-[#E8E2D8] text-[#1E1E1E] hover:bg-[#F3EFEA]"
@@ -100,7 +102,7 @@ export const SitePreviewContent: React.FC<SitePreviewContentProps> = ({
       )}
 
       {/* About Section */}
-      {visibleSections.about && (
+      {visibleSections.about && displayAbout && (
         <div className="p-5 sm:p-6 bg-[#FFFFFF] border-b border-[#E8E2D8] transition-all">
           <div className="flex items-center gap-2 mb-2 text-sm font-bold text-[#1E1E1E]">
             <Info className="w-4 h-4 text-[#717873]" />
@@ -113,16 +115,12 @@ export const SitePreviewContent: React.FC<SitePreviewContentProps> = ({
       )}
 
       {/* Catalog / Menu Section */}
-      {visibleSections.menu && (
+      {visibleSections.menu && siteData.items.length > 0 && (
         <div id="menu" className="p-5 sm:p-6 transition-all">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-base font-bold text-[#1E1E1E]">منوی پیشنهادی</h2>
-              <span className="text-[11px] text-[#717873]">استخراج‌شده از آخرین محصولات پیج</span>
+              <h2 className="text-base font-bold text-[#1E1E1E]">کاتالوگ</h2>
             </div>
-            <span className="text-[10px] bg-[#E8E2D8] text-[#4A504C] px-2 py-0.5 rounded font-medium">
-              نمونه نمایشی
-            </span>
           </div>
 
           {/* Items List */}
@@ -149,15 +147,12 @@ export const SitePreviewContent: React.FC<SitePreviewContentProps> = ({
                   <p className="text-[11px] text-[#717873] leading-relaxed mb-2">
                     {item.description}
                   </p>
-                  <div className="text-xs font-bold font-mono text-[#1E1E1E]">
-                    {formatToman(item.price)}
-                  </div>
+                  {item.price !== null && (
+                    <div className="text-xs font-bold font-mono text-[#1E1E1E]">{formatToman(item.price)}</div>
+                  )}
                 </div>
 
-                {/* Thumbnail Placeholder */}
-                <div className="w-16 h-16 rounded-lg bg-[#FAF7F2] border border-[#E8E2D8] flex items-center justify-center text-[#717873] text-[10px] shrink-0 font-medium">
-                  تصویر وب‌پکت
-                </div>
+                {item.image && <img src={item.image} alt="" loading="lazy" className="w-16 h-16 rounded-lg object-cover shrink-0" />}
               </div>
             ))}
           </div>
@@ -165,25 +160,20 @@ export const SitePreviewContent: React.FC<SitePreviewContentProps> = ({
       )}
 
       {/* Contact & Location Section */}
-      {visibleSections.contact && (
+      {visibleSections.contact && (siteData.phone || siteData.address) && (
         <div id="contact" className="p-5 sm:p-6 bg-[#FFFFFF] border-t border-[#E8E2D8] transition-all">
           <h2 className="text-sm font-bold text-[#1E1E1E] mb-3">اطلاعات تماس و نشانی</h2>
           
           <div className="space-y-2.5 text-xs text-[#4A504C]">
-            <div className="flex items-start gap-2.5">
+            {siteData.address && <div className="flex items-start gap-2.5">
               <MapPin className="w-4 h-4 text-[#717873] mt-0.5 shrink-0" />
               <span className="leading-relaxed">{siteData.address}</span>
-            </div>
+            </div>}
 
-            <div className="flex items-center gap-2.5">
+            {siteData.phone && <div className="flex items-center gap-2.5">
               <Phone className="w-4 h-4 text-[#717873] shrink-0" />
               <span className="font-mono text-left dir-ltr" dir="ltr">{toPersianDigits(siteData.phone)}</span>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <Clock className="w-4 h-4 text-[#717873] shrink-0" />
-              <span>همه‌روزه از ساعت ۸:۰۰ صبح الی ۲۳:۰۰</span>
-            </div>
+            </div>}
           </div>
         </div>
       )}

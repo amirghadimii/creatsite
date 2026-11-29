@@ -134,6 +134,7 @@ async function callProxy(
     response = await fetchFn(endpoint, {
       method: 'POST',
       headers,
+      signal: AbortSignal.timeout(20_000),
       body: JSON.stringify({
         action: payload.action,
         prompt: payload.prompt,

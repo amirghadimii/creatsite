@@ -32,7 +32,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ onStartBuilding }) => 
   };
 
   const handleSampleClick = () => {
-    setHandle('cafe_nemooneh');
+    setHandle('appwebino');
     setError(null);
     setIsTouched(true);
   };
@@ -107,7 +107,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ onStartBuilding }) => 
                   dir="ltr"
                   value={handle}
                   onChange={handleChange}
-                  placeholder="cafe_nemooneh"
+                  placeholder="appwebino"
                   autoComplete="off"
                   autoCapitalize="none"
                   spellCheck="false"
@@ -140,8 +140,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ onStartBuilding }) => 
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E6F4F0] text-[#0E7A5F] hover:bg-[#D4EFE8] font-medium transition-colors min-h-[38px] w-full sm:w-auto"
               >
                 <span>استفاده از</span>
-                <span className="font-bold underline" dir="ltr">@cafe_nemooneh</span>
-                <span className="text-[10px] bg-[#0E7A5F] text-[#FAF7F2] px-1.5 py-0.5 rounded font-normal">نمونه نمایشی</span>
+                <span className="font-bold underline" dir="ltr">@appwebino</span>
               </button>
             </div>
 

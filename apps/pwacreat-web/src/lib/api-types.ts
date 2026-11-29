@@ -34,6 +34,7 @@ export interface SiteBusiness {
   handle: string;
   name: string;
   tagline?: string;
+  about?: string;
   description?: string;
   phones?: string[];
   whatsapp?: string | null;
@@ -70,6 +71,7 @@ export interface SiteListItem {
   business: SiteBusiness;
   publish: SitePublish;
   design?: SiteDesign;
+  sectionsOrder?: { key: string; enabled: boolean; label?: string }[];
   ownerUserId?: string | null;
   tier?: 'fast' | 'custom';
   createdAt?: string;

@@ -26,7 +26,7 @@ export const PublishSuccessScreen: React.FC<PublishSuccessScreenProps> = ({
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
 
-  const fullUrl = `https://${siteData.domain}`;
+  const fullUrl = siteData.publicUrl || `https://${siteData.domain}`;
 
   useEffect(() => {
     // تولید کد QR زنده در حافظه
@@ -81,7 +81,6 @@ export const PublishSuccessScreen: React.FC<PublishSuccessScreenProps> = ({
         <div className="bg-[#FFFFFF] rounded-2xl border border-[#E8E2D8] p-4 sm:p-6 shadow-card mb-4 sm:mb-6 transition-all">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-[#717873]">لینک عمومی وب‌سایت:</span>
-            <span className="text-[10px] bg-[#E8E2D8] text-[#4A504C] px-2 py-0.5 rounded font-medium">نمونه نمایشی</span>
           </div>
 
           <div className="flex items-center justify-between p-3 sm:p-3.5 bg-[#FAF7F2] rounded-xl border border-[#E8E2D8] mb-3 sm:mb-4">

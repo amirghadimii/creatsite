@@ -1,24 +1,10 @@
 import { NextResponse } from 'next/server';
 import path from 'node:path';
 import fs from 'node:fs';
-import { logger } from '@instasite/shared';
+import { logger, SiteProjectConfigSchema } from '@instasite/shared';
+import { resolveSiteStorageDir } from '@instasite/crawler';
 import { store } from '../../../../lib/store';
 import { getAuthSession, getCorsHeaders } from '../../../../lib/auth';
-
-function resolveStorageBaseDir(): string {
-  if (process.env.STORAGE_BASE_DIR) return path.resolve(process.env.STORAGE_BASE_DIR);
-  let dir = process.cwd();
-  for (let i = 0; i < 4; i++) {
-    const candidate = path.join(dir, 'storage', 'sites');
-    if (fs.existsSync(candidate) || fs.existsSync(path.join(dir, 'pnpm-workspace.yaml'))) {
-      return candidate;
-    }
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  return path.resolve(process.cwd(), 'storage/sites');
-}
 
 export async function OPTIONS(request: Request) {
   return new NextResponse(null, { status: 204, headers: getCorsHeaders(request) });
@@ -90,16 +76,21 @@ export async function PUT(
   }
 
   try {
-    const updatedConfig = await request.json();
-    // Enforce ownership immutability
-    updatedConfig.ownerUserId = auth.user.id;
+    const submitted = SiteProjectConfigSchema.parse(await request.json());
+    const updatedConfig = {
+      ...submitted,
+      projectId: existing.projectId,
+      ownerUserId: auth.user.id,
+      business: { ...submitted.business, handle: existing.business.handle },
+      publish: { ...submitted.publish, subdomain: existing.publish.subdomain, status: existing.publish.status },
+    };
     store.saveProject(updatedConfig, auth.user.id);
 
     // Sync to disk site-config.json if directory exists
     const handle = updatedConfig.business?.handle || existing.business?.handle;
     if (handle) {
       try {
-        const storageBaseDir = resolveStorageBaseDir();
+        const storageBaseDir = resolveSiteStorageDir();
         const siteDir = path.join(storageBaseDir, handle);
         const siteConfigPath = path.join(siteDir, 'site-config.json');
         if (fs.existsSync(siteConfigPath)) {

@@ -165,7 +165,8 @@ export function crawlResultToSiteConfig(
   const gallery: string[] = localPosts.map((p) => p.publicUrl as string);
 
   // ── Subdomain: derived from handle ──
-  const subdomain = handle.replace(/[^a-z0-9-]/g, '-').toLowerCase();
+  const encodedHandle = handle.replace(/\./g, '-d').replace(/_/g, '-u').toLowerCase();
+  const subdomain = encodedHandle.startsWith('-') ? `ig${encodedHandle}` : encodedHandle;
 
   // ── Contact: externalUrl from probe, nothing invented ──
   const externalUrl = result.probe.externalUrl ?? null;
